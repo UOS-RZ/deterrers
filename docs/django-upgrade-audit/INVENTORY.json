@@ -1,0 +1,345 @@
+{
+  "audit_date": "2026-11-11",
+  "repository": "/root/deterrers-django-neustart",
+  "branch": "upgrade/django-neustart",
+  "head": "726dc4e846608cf12dbba41587e8a58f2fbfdcd1",
+  "django_declared": "5.2.18",
+  "python_declared": "3.15",
+  "django_target_verified": "6.1.3",
+  "local_tracked_changes_at_start": [
+    "project/.dev.env",
+    "project/docker-compose.dev.yml"
+  ],
+  "env_file_contents_excluded": true,
+  "scope_note": "Own Python/HTML, runtime/build/start/config files; no vendored library implementation audit, no live database inspection, no service integration run.",
+  "files": [
+    {
+      "path": "project/application/Dockerfile",
+      "sha256": "bbb9e63f64cf10cbd8a2bde39096d1a46beec9694a24de5cec739a3225c9bc3e"
+    },
+    {
+      "path": "project/application/Dockerfile-supercronic",
+      "sha256": "4f1ed57e8ff150ce1dad85c75442f4cefe1d62473844b819202d135162fa3a59"
+    },
+    {
+      "path": "project/application/application/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/application/asgi.py",
+      "sha256": "8c0274cd0e2d40bf841d083b8c50e4b094390c2b72aa264cfbddc06689814167"
+    },
+    {
+      "path": "project/application/application/routers/db_router.py",
+      "sha256": "a8c17f48c323d1a186dec30b31447ae8d2ec7bb7af99ecf462113764e1f26bac"
+    },
+    {
+      "path": "project/application/application/settings.py",
+      "sha256": "89fe139c84f7a62e3a75811152542bb4133706f506af5b6b574256a1c8b200e5"
+    },
+    {
+      "path": "project/application/application/urls.py",
+      "sha256": "8c504d7fc87b2540fea5b647f4de352527d9336457db12e3fe4db9a2a6f567a1"
+    },
+    {
+      "path": "project/application/application/wsgi.py",
+      "sha256": "31d30b3b372182d0f7bca17801aa7af106cd6c1931cf3b493280af944c06c264"
+    },
+    {
+      "path": "project/application/entrypoint.sh",
+      "sha256": "033c23dd5e905ac9356c49502327693b7075c61cd1da50a60e869458d94cf416"
+    },
+    {
+      "path": "project/application/main/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/admin.py",
+      "sha256": "fb22bba6db5751c96f3bf1387267d42c20083be4cc33c9adc5e342d2a8178f76"
+    },
+    {
+      "path": "project/application/main/api/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/api/api_views.py",
+      "sha256": "7dad91ecc362669e2d071357b71a77cf40e5c483485ac36c5512c88ba6512c8c"
+    },
+    {
+      "path": "project/application/main/api/serializers.py",
+      "sha256": "ebcda7ae3deb129aad0a1f8385601fceff7782ff63fa8893439ef20a1343ae9b"
+    },
+    {
+      "path": "project/application/main/apps.py",
+      "sha256": "d1771786efdf8955f9d3621b1e838107d7f31d6b222ef163ef2fc2c84697b7d8"
+    },
+    {
+      "path": "project/application/main/core/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/core/contracts.py",
+      "sha256": "2954efb488f40e718831b6d7886d45f88c4b170eb3f57f4b0b30db4aa8fbf56d"
+    },
+    {
+      "path": "project/application/main/core/data_logic/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/core/data_logic/blueCatV2_wrapper.py",
+      "sha256": "e6890fd44c6c9385cfe1c1213ec1199178300af3c491f6ff7be5b4c6113367fc"
+    },
+    {
+      "path": "project/application/main/core/data_logic/data_abstract.py",
+      "sha256": "906f4fc87e4d182ecd737f99234c2058b0d38da58db8ee94aa1177df356d8bb9"
+    },
+    {
+      "path": "project/application/main/core/data_logic/data_mock.py",
+      "sha256": "2b1e07da7a2ad38d4e2690ba3bf1a39368883104dc63a7dc157542d2068b56df"
+    },
+    {
+      "path": "project/application/main/core/data_logic/ipam_wrapper.py",
+      "sha256": "2e0095865902715b8fb180c17f506a56ed7f3e3055671a4f404d44eab21451aa"
+    },
+    {
+      "path": "project/application/main/core/fw/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/core/fw/fg_wrapper.py",
+      "sha256": "99370539a147bddb9028b7412e572dc2048989c092720177a2537a9616f48725"
+    },
+    {
+      "path": "project/application/main/core/fw/fw_abstract.py",
+      "sha256": "5178cd866bae0dab3be49f00256e799525736d39d1cb7ce9615bf1c2d74596e3"
+    },
+    {
+      "path": "project/application/main/core/fw/fw_mock.py",
+      "sha256": "cf5a129f74bfb26aa1034feced1059401c4e885c95968337c921c9c4d92053c1"
+    },
+    {
+      "path": "project/application/main/core/fw/pa_wrapper.py",
+      "sha256": "c1c6107f28dfabd7a16548f6095901ea2d49e39e96d42faad4a54ad5ed2869a4"
+    },
+    {
+      "path": "project/application/main/core/host.py",
+      "sha256": "b615c9e4474b02ac00fd3d04394adceab5692ef579ae5bf9d1d63fd6090392b4"
+    },
+    {
+      "path": "project/application/main/core/risk_assessor.py",
+      "sha256": "17d21d8cac28ca80b9526ec7922784787bc34e2974fba23d17db8f88b6085c38"
+    },
+    {
+      "path": "project/application/main/core/rule_generator.py",
+      "sha256": "99cdd50de24ba038a344b42035cc6135a0bc3795866d464712fa5fdb1a350869"
+    },
+    {
+      "path": "project/application/main/core/scanner/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/core/scanner/gmp_wrapper.py",
+      "sha256": "85d233df7824e671bc82e10621417d570618c8af7a59f8329a53a02aec85d36e"
+    },
+    {
+      "path": "project/application/main/core/scanner/scanner_abstract.py",
+      "sha256": "e5600dc8493d1fb82b8274a8bb083e872ea7ad33a9d2e3ffc55f404ca2f2db16"
+    },
+    {
+      "path": "project/application/main/core/scanner/scanner_mock.py",
+      "sha256": "a62106fbe1e3872c099547a8c2b4791c14d8b39a7e2b2a78941db913b0da6a89"
+    },
+    {
+      "path": "project/application/main/forms.py",
+      "sha256": "c9d5b59c4617c8692ef235f060829e42fbc3baa9549adfd7be3ad78c31842f6a"
+    },
+    {
+      "path": "project/application/main/management/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/management/commands/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/management/commands/add_ssh_fingerprints.py",
+      "sha256": "6e812b3df3c288ba6e3d9203aea98b282391a53af9ef09a50353835def8431e2"
+    },
+    {
+      "path": "project/application/main/management/commands/check_host_validities.py",
+      "sha256": "884d4fd74b8c72d7263ace2ca256e4292b68e7995dc44378d01077e5b448a5d4"
+    },
+    {
+      "path": "project/application/main/management/commands/commit_to_perimeter_fw.py",
+      "sha256": "03198fe8f71466f26382e454c64466bba088b643e62b5751a40b54d05382a0e2"
+    },
+    {
+      "path": "project/application/main/management/commands/sync_fw.py",
+      "sha256": "f56b68c1dc7c3a11f0e0179c880872861b842114a482137953305b964dc5d040"
+    },
+    {
+      "path": "project/application/main/management/commands/sync_scanner.py",
+      "sha256": "7ec166f12b2072f6ba109dea0181216da5b26ed3d47acd269ab23040b2199ac8"
+    },
+    {
+      "path": "project/application/main/models.py",
+      "sha256": "d93ea51af6ff8f000e5c09d68f9dbba1fecf599a9143ea55a9d31761638d385a"
+    },
+    {
+      "path": "project/application/main/static/js/script.js",
+      "sha256": "3130710a412d1e27b02b6e7d43ef9b602853029ac8fac1521e63096c755b5637"
+    },
+    {
+      "path": "project/application/main/templates/about.html",
+      "sha256": "03130317990a316f2e4dbba7e783fbf65b7f126781d123e75b537984c4ad9384"
+    },
+    {
+      "path": "project/application/main/templates/api_schema.html",
+      "sha256": "18b59cad38e366fca5bc92dd5cfdca4793d16de9c365a7a10f72ff430dc84171"
+    },
+    {
+      "path": "project/application/main/templates/base_generic.html",
+      "sha256": "5c621eed2ced2f5d5952185f6f2b5b000dd7e44f6d9be7e7c6300f8e1acb28ce"
+    },
+    {
+      "path": "project/application/main/templates/host/detail.html",
+      "sha256": "c111cf62b9cf92c739ce7af594b57229c3a0fc401330c1a6bff786192bd5ea35"
+    },
+    {
+      "path": "project/application/main/templates/host/general.html",
+      "sha256": "1aba6582810fb433f2759ac80ba7ac847a7e2a4794d2b76e39f8f047fc60928b"
+    },
+    {
+      "path": "project/application/main/templates/host/host_firewall_policies.html",
+      "sha256": "c29f159866e840bdc6faa7928b5fbec044c7d389bc43249691859bc7ee303913"
+    },
+    {
+      "path": "project/application/main/templates/host/update_host_form.html",
+      "sha256": "ac808eaec46d18acb97a6f320928e00f8f5d43bb6ba46c7df5a029a5a19bec53"
+    },
+    {
+      "path": "project/application/main/templates/hostadmin_init.html",
+      "sha256": "16254d032a2bd0140cb43bfbb118bbe32ce4e95650675e5d02102a0a3b68abd1"
+    },
+    {
+      "path": "project/application/main/templates/hosts_list.html",
+      "sha256": "e84f561ad41b60b3bba4926909f9ee8c9040b652a43fd2054cd4fc5612d07693"
+    },
+    {
+      "path": "project/application/main/tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/tests/test_core/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/tests/test_core/test_MyHost.py",
+      "sha256": "c7598638f8f3bbbc191274880cdc664bbda5edd74ffdd6dbbfbcef3f28211d3a"
+    },
+    {
+      "path": "project/application/main/tests/test_models.py",
+      "sha256": "b7b859b29e7f7c169d3f7f563a2ee93e57e6b5f678bed5e4ef53606d5b42030b"
+    },
+    {
+      "path": "project/application/main/tests/test_views/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/main/urls.py",
+      "sha256": "86bbdacd85bd2bf3b467ffcd05a09d74fd1f543cb0a330ecd8fee70383e8cfa3"
+    },
+    {
+      "path": "project/application/main/util.py",
+      "sha256": "cd4c91a52957829dfe4e039dc8e3b2932f6b79317a3cce2042c8a0615271ac1a"
+    },
+    {
+      "path": "project/application/main/views.py",
+      "sha256": "0e7c524930b80dc3bf55f6cf0a1e7cb1f39d4dd57f17b5bc67717f1c258bba21"
+    },
+    {
+      "path": "project/application/manage.py",
+      "sha256": "1c9270ff71979a1e50dc7064f7e66ff76e97aedc0e899bb01a3643ab9b4f6277"
+    },
+    {
+      "path": "project/application/requirements.txt",
+      "sha256": "eccf23d845a4eae6e6e2098ab735c9b7d05d36e914dc4914ee5238c9563392d7"
+    },
+    {
+      "path": "project/application/templates/503.html",
+      "sha256": "46e0b46c82f50aa9ea123b6dba3e25ba7af24c9d51643d6487123c14bb3183e9"
+    },
+    {
+      "path": "project/application/templates/registration/login.html",
+      "sha256": "26f23571e750b949ba796bef49bf3eacbf7fd88c0efd88868dfc80998819053d"
+    },
+    {
+      "path": "project/application/user/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/user/admin.py",
+      "sha256": "5d31e3124fd2ac72e5b3017c3e3452a168cd1d07c0e707750e32fe05b3f0270b"
+    },
+    {
+      "path": "project/application/user/apps.py",
+      "sha256": "65cbb847debd03b14af3f60276ce53eae5bbb5360b75248c0e21f1ca5ec3cc13"
+    },
+    {
+      "path": "project/application/user/forms.py",
+      "sha256": "a66ac8a6620ab7753a6808ea5f882154d5763a77225371d2a3ed46801cd9869b"
+    },
+    {
+      "path": "project/application/user/migrations/0001_initial.py",
+      "sha256": "21e80910513339395c7522abf833fd660929d2e521fc2662d596c6c05b07d202"
+    },
+    {
+      "path": "project/application/user/migrations/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/user/models.py",
+      "sha256": "4bd2ed45c38d1d238ea5430210c7cca823d5ff6681af6011d293fe4341c9ad73"
+    },
+    {
+      "path": "project/application/user/tests.py",
+      "sha256": "9ab6c6191360e63c1b4c9b5659aef348a743c9e078be68190917369e4e9563e8"
+    },
+    {
+      "path": "project/application/user/views.py",
+      "sha256": "62d5c1babbfa5f030d740d23e3396852cfad680d27a25a50566851a732e3c70f"
+    },
+    {
+      "path": "project/application/vulnerability_mgmt/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/application/vulnerability_mgmt/admin.py",
+      "sha256": "226414ed0d1224d4e2823833d68ea68b32701447a96657b925208125785e2ccc"
+    },
+    {
+      "path": "project/application/vulnerability_mgmt/apps.py",
+      "sha256": "b321cda3e18f7529923d312fb01534eeb22f4362aa813e573678755eb10d8587"
+    },
+    {
+      "path": "project/application/vulnerability_mgmt/models.py",
+      "sha256": "73d80a18b2c74d312f4663bd5cb4fa3343695eb2248bc8eb46d6971545472d84"
+    },
+    {
+      "path": "project/application/vulnerability_mgmt/tests.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "project/docker-compose.dev.yml",
+      "sha256": "dde2c68c5b485d68a34270aea289ece14eda6038fd43ded9d57ed11ec3b1b591"
+    },
+    {
+      "path": "project/docker-compose.prod.yml",
+      "sha256": "3fb1b8a80cb050d8099eb1ddc3aaab5a055800ba8085aa738a60139b2c6a1fc7"
+    },
+    {
+      "path": "project/nginx/Dockerfile",
+      "sha256": "256a119c36affb01017b1816af2c98ce223b6b546751caf71ca525cb024c4113"
+    }
+  ]
+}
