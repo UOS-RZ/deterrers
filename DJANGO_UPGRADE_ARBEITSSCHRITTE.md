@@ -1,6 +1,6 @@
 # Django-Upgrade: ausgeführte Arbeitsschritte
 
-Stand: 15. November 2026. Ablaufprotokoll zum [Zwischenstand](DJANGO_UPGRADE_ZWISCHENSTAND.md). Befehle dokumentieren bereits ausgeführte Schritte; Dateianpassungen erfolgten im Editor. Zugangsdaten sind ausgelassen.
+Stand: 16. November 2026. Ablaufprotokoll zum [Zwischenstand](DJANGO_UPGRADE_ZWISCHENSTAND.md). Befehle dokumentieren bereits ausgeführte Schritte; Dateianpassungen erfolgten im Editor. Zugangsdaten sind ausgelassen.
 
 ## 1. Neuen Worktree und Branch erstellt
 
@@ -429,3 +429,254 @@ Manuell im Browser:
 4. Nach Weiterleitung zur Anmeldung über `/login/?next=/hostadmin/about/` erneut mit dem regulären Konto angemeldet.
 
 Ergebnis: Nutzer bestätigt Erfolgsmeldung, Weiterleitung der geschützten Hostliste zur Anmeldung und erfolgreiche erneute Anmeldung. Anwendungseigene Abmeldeansicht und Schutz dieses Aufrufs für abgemeldete Benutzer funktionieren.
+
+## 32. Vorbereiteten Ausgangsstand in Git gesichert
+
+Am 16. November 2026 die bisherigen Vorbereitungen gezielt für einen lokalen Commit ausgewählt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+git add -- \
+  project/application/Dockerfile \
+  project/application/Dockerfile-supercronic \
+  project/application/constraints.txt \
+  project/application/vulnerability_mgmt/migrations/0001_initial.py \
+  project/application/vulnerability_mgmt/migrations/__init__.py \
+  project/docker-compose.dev.yml \
+  DJANGO_UPGRADE_ZWISCHENSTAND.md \
+  DJANGO_UPGRADE_ARBEITSSCHRITTE.md \
+  DJANGO_UPGRADE_NOTIZEN.md \
+  docs/django-upgrade-baseline
+
+git diff --cached --stat
+git diff --cached --check && git commit -m "chore: establish Django 5.2 upgrade baseline"
+git status --short
+git log -1 --oneline
+```
+
+Ergebnis: Nutzer-Ausgabe bestätigt Commit **`4363819`** (`chore: establish Django 5.2 upgrade baseline`), 14 Dateien mit 869 hinzugefügten und acht entfernten Zeilen. Commit und Dateiauswahl zusätzlich direkt mit Git geprüft. Gesichert sind Python-/Build-Anpassungen, Constraints, neue Initialmigration, lokale Compose-Anpassung und bisherige Dokumentation.
+
+`.dev.env` bleibt lokal geändert; `project/dev-db/default/` und `project/dev-db/postgres/` werden beim Nutzer als ungetrackt angezeigt. Diese Dateien und Datenverzeichnisse sind nicht im Commit enthalten. Docker-Images und Datenbankinhalte wurden durch den Git-Commit nicht gesichert oder geändert. Django steht zu diesem Zeitpunkt weiterhin auf **5.2.18**. Der Dokumentationsnachtrag zu diesem Schritt entstand nach dem Commit.
+
+## 33. Bisherige Images, Testdatenbanken und Konfiguration gesichert
+
+Am 16. November 2026 folgende Sicherung vor dem Versionswechsel ausgeführt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+  umask 077
+
+  backup_dir="/root/deterrers-django-backups/baseline-4363819-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$backup_dir"
+  cp project/.dev.env "$backup_dir/dev.env"
+
+  docker image tag \
+    deterrers-application:django-neustart \
+    deterrers-application:django-baseline-5.2.18
+
+  docker image tag \
+    deterrers-supercronic:django-neustart \
+    deterrers-supercronic:django-baseline-5.2.18
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml stop dev-web
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml exec -T default \
+    sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+    > "$backup_dir/default.dump"
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml exec -T postgres \
+    sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+    > "$backup_dir/vulnerability_mgmt.dump"
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml exec -T default \
+    pg_restore --list < "$backup_dir/default.dump" > /dev/null
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml exec -T postgres \
+    pg_restore --list < "$backup_dir/vulnerability_mgmt.dump" > /dev/null
+
+  docker image inspect --format '{{.Id}} {{.RepoTags}}' \
+    deterrers-application:django-baseline-5.2.18 \
+    deterrers-supercronic:django-baseline-5.2.18
+
+  ls -lh "$backup_dir"
+  printf 'Sicherung abgeschlossen: %s\n' "$backup_dir"
+)
+```
+
+Nutzer-Ausgabe bestätigt den Abschluss des Blocks und folgende Ergebnisse:
+
+- Test-Webcontainer `django-neustart-dev-web-1` angehalten; beide Datenbankcontainer für die Exporte weiter genutzt.
+- Web-Image unter zusätzlichem Tag `deterrers-application:django-baseline-5.2.18` bewahrt: `sha256:f25bf8c83b1a287c08d0db8549b33ce6e1c26bed899149cce9f4dec40be85139`.
+- Job-Image unter zusätzlichem Tag `deterrers-supercronic:django-baseline-5.2.18` bewahrt: `sha256:8e285b3e510bc2539dd67a6d908d2c3ca1a4ee4afc40688075a4a9d883ca8fb2`.
+- Sicherungsverzeichnis: `/root/deterrers-django-backups/baseline-4363819-20261116-103317`.
+- Dort `default.dump` (angezeigt: 34K), `vulnerability_mgmt.dump` (9.2K) und `dev.env` (2.6K) vorhanden; Dateirechte jeweils `0600` (`-rw-------`).
+- Beide `pg_dump`-Exporte und das Lesen der Archivverzeichnisse mit `pg_restore --list` ohne gemeldeten Fehler abgeschlossen. Eine tatsächliche Rücksicherung wurde nicht ausgeführt.
+
+Quellcode und Paketvorgaben zu diesem Zeitpunkt unverändert; Django weiterhin **5.2.18**. Der Test-Webcontainer wurde nach der Sicherung noch nicht wieder gestartet.
+
+## 34. Django auf 6.0.10 gesetzt und beide Images gebaut
+
+Am 16. November 2026 im Editor den Django-Eintrag in beiden Dateien geändert:
+
+```diff
+# project/application/requirements.txt
+-Django == 5.2.18
++Django == 6.0.10
+
+# project/application/constraints.txt
+-Django==5.2.18
++Django==6.0.10
+```
+
+Danach Änderungen geprüft, Web- und Job-Image neu gebaut und die installierten Versionen sowie Paketabhängigkeiten geprüft:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  git diff --check -- project/application/requirements.txt project/application/constraints.txt
+  git diff -- project/application/requirements.txt project/application/constraints.txt
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml build dev-web
+
+  docker build \
+    -f project/application/Dockerfile-supercronic \
+    -t deterrers-supercronic:django-neustart \
+    project/application
+
+  for upgrade_image in \
+    deterrers-application:django-neustart \
+    deterrers-supercronic:django-neustart
+  do
+    printf '\nImage: %s\n' "$upgrade_image"
+
+    docker run --rm --entrypoint python "$upgrade_image" \
+      -c 'import django, platform; print("Python:", platform.python_version()); print("Django:", django.get_version())'
+
+    docker run --rm --entrypoint python "$upgrade_image" -m pip check
+  done
+)
+```
+
+Ergebnisse laut übermittelter Build- und Prüfausgabe:
+
+- Beide Builds erfolgreich; Paketinstallation mit `requirements.txt` und `constraints.txt` ausgeführt. Die Dateiunterschiede wurden zusätzlich direkt geprüft: jeweils ausschließlich der Django-Eintrag geändert.
+- In beiden Images **Python 3.13.18**, **Django 6.0.10** und `No broken requirements found.` bestätigt.
+- Web-Image `deterrers-application:django-neustart`: `sha256:cb02435871bcdffd10694f814322f1210c80366417c327cc360b5df9456fb45a`.
+- Job-Image `deterrers-supercronic:django-neustart`: `sha256:2abfc2f489d9128c5f92e37a7fbc1597a614e0886a5c9e9a7443e631ffa784fc`.
+- Aufgelöstes Python-Basis-Image für beide Builds unverändert gegenüber dem Ausgangsstand: `python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90`.
+- Beim Job-Build weiterhin die drei bekannten Hinweise: zweimal `LegacyKeyValueFormat` für `ENV`, einmal `JSONArgsRecommended` für `CMD`. Beide Builds dennoch erfolgreich.
+
+Die Prüfbefehle haben das normale Entrypoint-Skript umgangen. Der Test-Webcontainer ist weiterhin angehalten; unter Django 6.0.10 wurden noch keine Anwendungs-/Datenbankchecks, Migrationen oder fachlichen Tests ausgeführt und keine Hintergrundjobs gestartet. Die erfolgreichen Builds und `pip check` bestätigen den Paketstand, noch keinen erfolgreichen Anwendungsbetrieb unter 6.0.10.
+
+## 35. Django-Systemchecks und Migrationsstand unter 6.0.10 geprüft
+
+Am 16. November 2026 folgende Prüfungen mit dem neuen Web-Image ausgeführt; `-Wa` aktiviert die Ausgabe von Python-Warnungen:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py check \
+    --database=default --database=vulnerability_mgmt
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py makemigrations --check --dry-run
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py migrate --plan --database=default
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py migrate --plan --database=vulnerability_mgmt
+)
+```
+
+Nutzer-Ausgabe bestätigt:
+
+- Systemchecks: `System check identified no issues (0 silenced).`
+- Vergleich von Modellen und Migrationen: `No changes detected`.
+- Migrationspläne für `default` und `vulnerability_mgmt`: jeweils `No planned migration operations.`
+- Keine Python-Warnungen in der übermittelten Ausgabe.
+
+Alle vier Prüfungen mit Django 6.0.10 abgeschlossen. Keine Migrationsdateien erzeugt und keine Schemaänderungen angewendet. Das normale Startskript wurde umgangen; Webserver und Hintergrundjobs wurden durch diese Befehle nicht gestartet. Fachliche Funktionsprüfungen stehen noch aus.
+
+## 36. Webanwendung mit Django 6.0.10 gestartet und HTTP-Zugriffe geprüft
+
+Am 16. November 2026 den Webcontainer mit dem neuen Image neu erstellt und folgende Prüfungen ausgeführt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml \
+    up -d --no-deps --force-recreate dev-web
+
+  curl --retry 15 --retry-delay 1 --retry-all-errors \
+    --max-time 5 --fail --silent --show-error \
+    -o /dev/null -w 'Login: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/login/
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null -w 'Stylesheet: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/static/css/styles.css
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null \
+    -w 'Hostliste ohne Anmeldung: HTTP %{http_code}; Ziel: %{redirect_url}\n' \
+    http://127.0.0.1:8081/hostadmin/hosts/
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null -w 'API ohne Token: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/hostadmin/api/hosts/
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml \
+    logs --tail=100 dev-web
+)
+```
+
+Nutzer-Ausgabe bestätigt:
+
+- Container `django-neustart-dev-web-1` neu erstellt und gestartet; Logs bestätigen Entwicklungsserver mit **Django 6.0.10** und gewöhnliche Systemchecks ohne Befund.
+- Login `/login/`: **HTTP 200**. Stylesheet `/static/css/styles.css`: **HTTP 200**.
+- Geschützte Hostliste ohne Anmeldung: **HTTP 302**, Ziel `http://127.0.0.1:8081/login/?next=/hostadmin/hosts/`.
+- API `/hostadmin/api/hosts/` ohne Token: **HTTP 401**; die zugehörige `Unauthorized`-Logmeldung entspricht dem erwarteten verweigerten Zugriff.
+- Startskript meldet für beide Datenbanken `No migrations to apply.`; keine neuen Migrationen angewendet.
+- `collectstatic`: **157 Dateien kopiert, 24 unverändert**.
+- Deployment-Check meldet die fünf bereits unter Django 5.2.18 erfassten Entwicklungswarnungen `security.W004`, `W008`, `W012`, `W016`, `W018`.
+- Erneute Superuser-Anlage meldet `That username is already taken.`; bestehendes Konto bleibt erhalten, Startskript setzt wie vorgesehen mit `|| true` fort.
+
+Während der Startphase meldete `curl` zunächst Verbindungsabbrüche (`Connection reset by peer`); die eingebauten Wiederholungen endeten mit HTTP 200. Die anschließenden Aufrufe waren erfolgreich. Die Ausgabe enthält keinen neuen Traceback. Erfolgreiche Anmeldung, authentifizierte Fachabläufe und Hintergrundjobs sind damit noch nicht geprüft.
+
+Beim anschließenden Browserversuch meldet der Nutzer einen dauerhaft ladenden, leeren Aufruf von `http://127.0.0.1:8081/`. Lesende Nachprüfung direkt auf der VM bestätigt: Webcontainer läuft, beide PostgreSQL-Container sind `healthy`, Port `127.0.0.1:8081` lauscht. `/login/` und `/hostadmin/about/` liefern jeweils HTTP 200 in rund fünf Millisekunden. Der Startseitenaufruf ohne Sitzung mit `curl --location` endet nach zwei Weiterleitungen ebenfalls mit HTTP 200 auf `/login/?next=/hostadmin/`. Die Ursache des Browser-/Weiterleitungsproblems ist noch nicht geklärt; keine Konfiguration geändert.
+
+## 37. Portweiterleitung erneuert und Anmeldung unter Django 6.0.10 geprüft
+
+Am 16. November 2026 im mit VM305 verbundenen VS-Code-Fenster die bisherige Weiterleitung von Port `8081` beendet und erneut eingerichtet. Anschließend die Anwendung im Browser geöffnet und mit dem regulären Konto `pmaskanakis` angemeldet.
+
+Ergebnis: Nutzer bestätigt wiederhergestellten Browserzugriff und erfolgreiche Anmeldung. Als Ursache wird eine noch vom Vortag bestehende Portweiterleitung vermutet. Es war keine Änderung an Django, Anwendungscode oder Containerkonfiguration erforderlich. Das für die neue Sitzung verwendete Authentifizierungsbackend wurde nicht erneut ausgelesen; unter Django 5.2.18 war für dieses Konto bereits `LDAPBackend` nachgewiesen (Schritt 30). Abmeldung und lokale Admin-Anmeldung unter Django 6.0.10 sind noch nicht bestätigt.
+
+## 38. Host-Admin-Zuordnung und Anmelde-/Abmeldeabläufe unter 6.0.10 geprüft
+
+Am 16. November 2026 manuell im Browser unter `http://localhost:8081` ausgeführt:
+
+1. Eine Admin-Zuordnung von einem Host entfernt.
+2. Aus der DETERRERS-Oberfläche unter `/hostadmin/` abgemeldet.
+3. Unter `/admin/` mit dem lokalen Administratorkonto angemeldet.
+4. Aus der Django-Administration wieder abgemeldet; Weiterleitung nach `/login/` geprüft.
+
+Ergebnis: Nutzer bestätigt, dass alle vier Abläufe funktioniert haben. Damit sind unter Django 6.0.10 neben der regulären Anmeldung aus Schritt 37 auch lokale Admin-Anmeldung, beide Abmeldeabläufe und ein schreibender Host-Ablauf manuell geprüft. Das Entfernen betrifft die Zuordnung zum Host, keine Löschung eines Benutzerkontos. Eine zusätzliche unabhängige Kontrolle der gespeicherten IPAM-Zuordnung wurde nicht übermittelt. Weitergehende Rollen-/API-Prüfungen und Scannerverarbeitung bleiben offen.
