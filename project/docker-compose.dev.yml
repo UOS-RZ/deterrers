@@ -6,10 +6,10 @@ services:
       dockerfile: Dockerfile
     command: python manage.py runserver 0.0.0.0:80
     ports:
-      - 80:80
+      - "127.0.0.1:8081:80"
     env_file:
       - ./.dev.env
-    image: deterrers-application
+    image: deterrers-application:django-neustart
     volumes:
       - .:/microservice:rw # map data and files from parent directory in host to microservice directory in docker containe
       - static_volume:/home/app/microservice/static

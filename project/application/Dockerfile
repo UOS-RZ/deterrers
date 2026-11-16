@@ -1,6 +1,6 @@
 # Dockerfile
 
-FROM python:3.15-slim
+FROM python:3.13-slim
 
 # install openssh-client for ssh-keyscan
 RUN apt-get update
@@ -20,9 +20,9 @@ ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 
 # install dependencies
-COPY ./requirements.txt $MICRO_SERVICE
+COPY ./requirements.txt ./constraints.txt ./
 RUN pip install --upgrade pip
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt -c constraints.txt
 COPY ./entrypoint.sh $MICRO_SERVICE
 RUN chmod +x $MICRO_SERVICE/entrypoint.sh
 
