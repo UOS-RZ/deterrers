@@ -1,9 +1,9 @@
-from django.contrib.auth.forms import UserCreationForm, UserChangeForm
+from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 
 from .models import MyUser
 
 
-class MyUserCreationForm(UserCreationForm):
+class MyUserCreationForm(AdminUserCreationForm):
 
     class Meta:
         model = MyUser
