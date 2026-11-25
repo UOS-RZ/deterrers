@@ -142,19 +142,29 @@ MIDDLEWARE = [
 
 # e-mail configuration
 if SMTP_DUMMY:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    MAILERS = {
+        "default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"},
+    }
+    if DEV_MODE:
+        # The console mailer is intentional in development.
+        SILENCED_SYSTEM_CHECKS = ["mail.E001"]
 else:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     DEFAULT_FROM_EMAIL = os.environ.get(
         'DEFAULT_EMAIL_FROM',
         'no-reply@example.de'
     )
-    EMAIL_HOST = os.environ.get('SMTP_URL', 'localhost')
-    EMAIL_PORT = os.environ.get('SMTP_PORT', 25)
-    EMAIL_HOST_USER = os.environ.get('SMTP_USERNAME', '')
-    EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
-    # EMAIL_USE_SSL = False
-    EMAIL_USE_TLS = True
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": os.environ.get('SMTP_URL', 'localhost'),
+                "port": int(os.environ.get('SMTP_PORT', 25)),
+                "username": os.environ.get('SMTP_USERNAME', ''),
+                "password": os.environ.get('SMTP_PASSWORD', ''),
+                "use_tls": True,
+            },
+        },
+    }
 
 ROOT_URLCONF = 'application.urls'
 
