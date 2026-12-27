@@ -680,3 +680,270 @@ Am 16. November 2026 manuell im Browser unter `http://localhost:8081` ausgeführ
 4. Aus der Django-Administration wieder abgemeldet; Weiterleitung nach `/login/` geprüft.
 
 Ergebnis: Nutzer bestätigt, dass alle vier Abläufe funktioniert haben. Damit sind unter Django 6.0.10 neben der regulären Anmeldung aus Schritt 37 auch lokale Admin-Anmeldung, beide Abmeldeabläufe und ein schreibender Host-Ablauf manuell geprüft. Das Entfernen betrifft die Zuordnung zum Host, keine Löschung eines Benutzerkontos. Eine zusätzliche unabhängige Kontrolle der gespeicherten IPAM-Zuordnung wurde nicht übermittelt. Weitergehende Rollen-/API-Prüfungen und Scannerverarbeitung bleiben offen.
+
+## 39. Geprüften 6.0.10-Stand vor dem nächsten Versionswechsel gesichert
+
+Am 16. November 2026 Quellstand und Dokumentation lokal committed und beide bestehenden Images zusätzlich markiert:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  git add -- \
+    project/application/requirements.txt \
+    project/application/constraints.txt \
+    DJANGO_UPGRADE_ZWISCHENSTAND.md \
+    DJANGO_UPGRADE_ARBEITSSCHRITTE.md
+
+  git diff --cached --check
+  git commit -m "chore: upgrade Django to 6.0.10"
+
+  for checkpoint_image in deterrers-application deterrers-supercronic
+  do
+    docker image tag \
+      "${checkpoint_image}:django-neustart" \
+      "${checkpoint_image}:django-6.0.10"
+  done
+)
+```
+
+Ergebnis: Nutzer-Ausgabe bestätigt Commit **`825e890`** (`chore: upgrade Django to 6.0.10`), vier Dateien mit 266 hinzugefügten und acht entfernten Zeilen. Commit zusätzlich direkt mit Git geprüft. Die beiden Tag-Befehle wurden ohne gemeldeten Fehler abgeschlossen; die bisherigen Images sind unter `deterrers-application:django-6.0.10` und `deterrers-supercronic:django-6.0.10` bewahrt. Der Dokumentationsnachtrag zu diesem Schritt entstand nach dem Commit.
+
+## 40. Django auf 6.1.3 gesetzt und beide Images gebaut
+
+Am 16. November 2026 die Paketvorgaben im Editor geändert:
+
+```diff
+# project/application/requirements.txt
+-Django == 6.0.10
++Django == 6.1.3
+
+# project/application/constraints.txt
+-Django==6.0.10
++Django==6.1.3
+```
+
+Beim ersten Versuch enthielt die erste Zeile von `requirements.txt` versehentlich `Django == Django == 6.1.3`. Der Web-Build brach bei `pip install` mit `Invalid requirement` ab; durch `set -e` wurden Job-Build und Versionsprüfungen in diesem Durchlauf nicht ausgeführt. Den Eintrag auf `Django == 6.1.3` korrigiert und den gesamten folgenden Block erneut ausgeführt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  git diff --check -- project/application/requirements.txt project/application/constraints.txt
+  git diff -- project/application/requirements.txt project/application/constraints.txt
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml build dev-web
+
+  docker build \
+    -f project/application/Dockerfile-supercronic \
+    -t deterrers-supercronic:django-neustart \
+    project/application
+
+  for upgrade_image in \
+    deterrers-application:django-neustart \
+    deterrers-supercronic:django-neustart
+  do
+    printf '\nImage: %s\n' "$upgrade_image"
+
+    docker run --rm --entrypoint python "$upgrade_image" \
+      -c 'import django, platform; print("Python:", platform.python_version()); print("Django:", django.get_version())'
+
+    docker run --rm --entrypoint python "$upgrade_image" -m pip check
+  done
+)
+```
+
+Ergebnisse laut übermittelter Ausgabe:
+
+- Beide Builds erfolgreich; in beiden Images **Python 3.13.18**, **Django 6.1.3** und `No broken requirements found.` bestätigt.
+- Aktuelle Dateiunterschiede zusätzlich direkt geprüft: in beiden Paketdateien ausschließlich der Django-Eintrag von 6.0.10 auf 6.1.3 geändert.
+- Web-Image `deterrers-application:django-neustart`: `sha256:3c8d766d5f927079f135bfb415da60cc3a218efb8a323fe7f386ffe77a2fd9ed`.
+- Job-Image `deterrers-supercronic:django-neustart`: `sha256:4cb2527319b44d93459ef45df9b3a3f62b34710619c15fcaf9f8fb17d4d27088`.
+- Aufgelöstes Python-Basis-Image weiterhin `python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90`.
+- Beim Job-Build weiterhin zwei Hinweise `LegacyKeyValueFormat` für `ENV` und ein Hinweis `JSONArgsRecommended` für `CMD`; kein Build-Abbruch.
+
+Die Versionsprüfungen umgehen das normale Startskript. Der bestehende Webcontainer wurde durch diese Befehle nicht ersetzt und verwendet weiterhin Django 6.0.10. Unter 6.1.3 wurden noch keine Django-/Datenbankchecks, Migrationen oder fachlichen Tests ausgeführt und keine Hintergrundjobs gestartet.
+
+## 41. Systemchecks, Migrationsstand und Deployment-Check unter 6.1.3 geprüft
+
+Am 16. November 2026 mit dem neuen Web-Image ausgeführt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py check \
+    --database=default --database=vulnerability_mgmt
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py makemigrations --check --dry-run
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py migrate --plan --database=default
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py migrate --plan --database=vulnerability_mgmt
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml run \
+    --rm --no-deps --entrypoint python \
+    dev-web -Wa manage.py check --deploy \
+    --database=default --database=vulnerability_mgmt
+)
+```
+
+Nutzer-Ausgabe bestätigt:
+
+- Gewöhnliche Systemchecks: `System check identified no issues (0 silenced).`
+- Vergleich von Modellen und Migrationen: `No changes detected`.
+- Migrationspläne für beide Datenbanken: jeweils `No planned migration operations.`
+- Deployment-Check mit den fünf bekannten Entwicklungswarnungen `security.W004`, `W008`, `W012`, `W016`, `W018`; keine zusätzlichen Systemcheck-Fehler und kein `mail.E001` in dieser Konfiguration.
+- Bei allen fünf Aufrufen mit `-Wa`: `RemovedInDjango2028Warning: The EMAIL_BACKEND setting is deprecated. Migrate to MAILERS before Django 2028.`
+
+Die [offizielle Maildokumentation](https://docs.djangoproject.com/en/6.1/topics/email/#migrating-email-to-mailers) bestätigt die übergangsweise Unterstützung der bisherigen Mailkonfiguration bis Django 2028. Die Warnung verhindert den Anwendungsstart mit 6.1.3 nicht. Mailkonfiguration unverändert; keine Migrationen erzeugt oder angewendet. Das normale Startskript wurde umgangen und der laufende 6.0.10-Webcontainer noch nicht ersetzt.
+
+## 42. Webanwendung mit Django 6.1.3 gestartet und HTTP-Zugriffe geprüft
+
+Am 16. November 2026 den Webcontainer durch das neue Image ersetzt und die bisherigen HTTP-Prüfungen wiederholt:
+
+```bash
+cd /root/deterrers-django-neustart
+
+(
+  set -e
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml \
+    up -d --no-deps --force-recreate dev-web
+
+  curl --retry 15 --retry-delay 1 --retry-all-errors \
+    --max-time 5 --fail --silent --show-error \
+    -o /dev/null -w 'Login: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/login/
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null -w 'Stylesheet: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/static/css/styles.css
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null \
+    -w 'Hostliste ohne Anmeldung: HTTP %{http_code}; Ziel: %{redirect_url}\n' \
+    http://127.0.0.1:8081/hostadmin/hosts/
+
+  curl --max-time 10 --silent --show-error \
+    -o /dev/null -w 'API ohne Token: HTTP %{http_code}\n' \
+    http://127.0.0.1:8081/hostadmin/api/hosts/
+
+  docker compose -p django-neustart -f project/docker-compose.dev.yml \
+    logs --tail=100 dev-web
+)
+```
+
+Nutzer-Ausgabe bestätigt:
+
+- Entwicklungsserver mit **Django 6.1.3** gestartet; gewöhnliche Systemchecks ohne Befund.
+- Login und Stylesheet: jeweils **HTTP 200**.
+- Hostliste ohne Anmeldung: **HTTP 302** nach `/login/?next=/hostadmin/hosts/`.
+- API ohne Token: **HTTP 401**; zugehörige `Unauthorized`-Logmeldung erwartbar.
+- Beide Datenbanken: `No migrations to apply.`
+- `collectstatic`: **157 Dateien kopiert, 24 unverändert**.
+- Die fünf bekannten Entwicklungswarnungen bestehen weiter. Erneute Superuser-Anlage meldet den vorhandenen Benutzernamen; Startskript setzt wie vorgesehen fort.
+
+Der Zielstand läuft damit im Test-Webcontainer. Die in Schritt 41 mit `-Wa` erfasste Mail-Deprecation wurde durch den Neustart nicht behoben. Hintergrundjobs wurden nicht gestartet.
+
+## 43. Anmeldung, Host-Admin-Zuordnung und Abmeldung unter 6.1.3 geprüft
+
+Am 16. November 2026 manuell im Browser geprüft:
+
+1. Reguläre Anmeldung an DETERRERS.
+2. Zugriff auf einen Host und Entfernen einer Admin-Zuordnung. Erfolgsmeldung: `Admin 'debenz' removed from host.`
+3. Abmeldung aus DETERRERS.
+4. Lokale Admin-Anmeldung unter `/admin/` und anschließende Abmeldung; Rückkehr zu `http://localhost:8081/login/`.
+
+Ergebnis: Nutzer bestätigt alle Abläufe unter Django 6.1.3. Damit funktionieren auch auf dem Zielstand beide Anmelde-/Abmeldewege und der geprüfte schreibende Host-Ablauf. Das Authentifizierungsbackend der neuen Sitzung und die IPAM-Zuordnung wurden nicht zusätzlich unabhängig ausgelesen. Weitere Rollen-/API-Fälle und Scanner-Speicherung sind noch nicht nachgewiesen.
+
+## 44. Aktuellen Quellstand und weitere Worktrees verglichen
+
+Die vier Worktrees und ihre tatsächlichen Arbeitsdateien mit den Django-Release-Notes abgeglichen. Im Neustart waren Python 3.13, die festen Paketstände und die Initialmigration bereits vorhanden. Die Analyse priorisierte die Admin-Benutzeranlage und die Mailumstellung. Der ältere Test-Worktree enthielt für beide Punkte bereits passende Vorlagen. Details stehen im [Analysebericht](../DJANGO_AKTUALITAETSANALYSE_2026-11-16.md).
+
+## 45. Benutzeranlage im Django-Admin korrigiert
+
+Am 25. November 2026 `MyUserCreationForm` in [user/forms.py](project/application/user/forms.py) von `AdminUserCreationForm` ableiten lassen. Das Formular stellt damit das vom Django-Admin erwartete Feld `usable_password` bereit. In [user/admin.py](project/application/user/admin.py) über `add_fieldsets` die E-Mail zusätzlich auf der Anlageseite eingebunden.
+
+Ergebnis: Der ursprüngliche `FieldError` war isoliert unter Django 5.2.16 reproduzierbar. Nach der Änderung lieferte die Anlageseite im Django-Testclient HTTP 200. Zwei Testbenutzer ließen sich in einer temporären SQLite-Datenbank mit und ohne lokales Passwort speichern. Beim ersten Benutzer wurden außerdem E-Mail und Passwort geprüft. Die Benutzeranlage unter Django 6.1.3 wurde zusätzlich im Browser bestätigt (Schritt 48).
+
+## 46. Mailkonfiguration auf MAILERS umgestellt
+
+Am 25. November 2026 in [settings.py](project/application/application/settings.py) `MAILERS["default"]` für beide Versandwege eingerichtet. `SMTP_DUMMY=True` wählt die Konsole. Andernfalls verwendet Django die bisherigen SMTP-Umgebungsvariablen, einen numerischen Port und STARTTLS. `DEFAULT_FROM_EMAIL` bleibt für den SMTP-Zweig erhalten. `mail.E001` wird nur bei gleichzeitig aktivem `DEV_MODE` und Konsolenversand unterdrückt.
+
+Ergebnis: Beide Konfigurationszweige und die Begrenzung der Check-Ausnahme mit Testwerten geprüft. Die direkte Backend-Prüfung unter Django 5.2.16 bestätigte Konsolenausgabe und HTML-Anhang sowie STARTTLS und Anmeldung mit simuliertem SMTP-Transport.
+
+## 47. Berichtsmail unter Django 6.1.3 auf der Konsole geprüft
+
+Am 25. November 2026 das Dev-Web-Image neu gebaut und die Berichtsfunktion in einem einmaligen Container mit `DEV_MODE=True` und `SMTP_DUMMY=True` aufgerufen. Der Aufruf lässt sich aus `project` mit einer Beispieladresse wiederholen:
+
+```bash
+docker compose -p django-neustart -f docker-compose.dev.yml run --rm --build --no-deps \
+  -e DEV_MODE=True -e SMTP_DUMMY=True --entrypoint python dev-web \
+  manage.py shell -c 'from main.views import __send_report_email; __send_report_email("<p>Testbericht</p>", "Mailer-Test", "Testnachricht", ["test@example.invalid"])'
+```
+
+Ergebnis laut übermittelter Ausgabe: Build erfolgreich. Django gab `Mailer-Test` mit Nachrichtentext und HTML-Anhang `report.html` als MIME-Nachricht im Terminal aus. Der Konsolenversand ist damit belegt. Für den separaten Zustelltest fehlt in `.dev.env` noch `SMTP_URL`.
+
+## 48. Admin-Benutzeranlage und Deployment-Check unter Django 6.1.3 bestätigt
+
+Am 25. November 2026 bestätigte der Nutzer, dass sich im Browser unter `/admin/user/myuser/add/` nach dem Fix ein Benutzer anlegen ließ. Vor dem Fix hatte die Anlageseite einen Fehler gemeldet.
+
+Den Dev-Webcontainer aus `project` neu gebaut und den Deployment-Check nach der Mailumstellung wiederholt:
+
+```bash
+docker compose -p django-neustart -f docker-compose.dev.yml up -d --build dev-web
+docker compose -p django-neustart -f docker-compose.dev.yml exec dev-web python -m django --version
+docker compose -p django-neustart -f docker-compose.dev.yml exec dev-web \
+  python -Wa manage.py check --deploy --database=default --database=vulnerability_mgmt
+```
+
+Ergebnis laut übermittelter Ausgabe: Web-Image gebaut, beide Datenbankcontainer gesund, Webcontainer gestartet und Django `6.1.3` bestätigt. Der Check meldete die fünf bekannten Entwicklungswarnungen `security.W004`, `W008`, `W012`, `W016` und `W018` sowie `1 silenced` für die konfigurierte Ausnahme `mail.E001`. `mail.W001` und die frühere Warnung zu `EMAIL_BACKEND` erschienen nicht.
+
+## 49. Versionswechsel auf Django 6.1.3 in Git gesichert
+
+Auf `upgrade/django-neustart` die beiden Paketdateien gezielt mit `git add` vorgemerkt und mit `git diff --cached` geprüft. Commit `2e338df` (`chore: upgrade Django to 6.1.3`) enthält ausschließlich den Wechsel von 6.0.10 auf 6.1.3 in `requirements.txt` und `constraints.txt`.
+
+## 50. Admin-Fix in Git gesichert
+
+`user/forms.py` und `user/admin.py` gezielt vorgemerkt und den Diff vor dem Commit geprüft. Commit `062991f` (`fix: repair user creation in Django admin`) enthält den Wechsel auf `AdminUserCreationForm` und `add_fieldsets` für die Anlageseite. Der Browsertest ist in Schritt 48 dokumentiert.
+
+## 51. Mailumstellung in Git gesichert
+
+`application/settings.py` gezielt vorgemerkt und den Diff vor dem Commit geprüft. Commit `9166bf0` (`refactor: migrate Django email settings to MAILERS`) enthält die Umstellung für Konsole und SMTP sowie die Ausnahme für `mail.E001` im Entwicklungsmodus. Die Prüfungen sind in den Schritten 46–48 dokumentiert.
+
+## 52. Regressionstest für Berichtsmail mit HTML-Anhang ausgeführt
+
+Am 25. November 2026 [test_report_mail.py](project/application/main/tests/test_views/test_report_mail.py) ergänzt. Der Test ruft die Berichtsfunktion auf, prüft Betreff und Empfänger in Djangos Mail-Speicher und kontrolliert Dateiname, Typ und Inhalt des HTML-Anhangs.
+
+```bash
+docker compose -p django-neustart -f docker-compose.dev.yml run \
+  --rm --build --no-deps --entrypoint python \
+  -e DEV_MODE=True -e SMTP_DUMMY=True -e USE_LDAP=False \
+  -e IPAM_TYPE=DUMMY -e FIREWALL_TYPE=DUMMY -e SCANNER_DUMMY=True \
+  dev-web manage.py test main.tests.test_views.test_report_mail --verbosity 2
+```
+
+Ergebnis laut übermittelter Ausgabe: Dev-Image gebaut, beide Datenbank-Aliase übersprungen, Systemcheck ohne Befund. `Ran 1 test in 0.005s`, `OK`. Die Nachricht blieb im Speicher.
+
+## 53. Regressionstests für die Benutzeranlage im Admin ausgeführt
+
+Am 25. November 2026 den bisherigen Platzhalter `user/tests.py` durch das Testpaket `user/tests/` ersetzt. [test_admin.py](project/application/user/tests/test_admin.py) prüft die Anlageseite, das Speichern von E-Mail und lokalem Passwort sowie die Anlage ohne nutzbares lokales Passwort.
+
+Den Docker-Testbefehl aus Schritt 52 mit dem Testpfad `user.tests.test_admin` ausgeführt.
+
+Ergebnis laut übermittelter Ausgabe: Dev-Image gebaut, Testdatenbank `test_default` angelegt und nach dem Lauf entfernt. Der Alias `vulnerability_mgmt` wurde übersprungen. Systemcheck ohne Befund, `Ran 2 tests in 1.212s`, `OK`.
