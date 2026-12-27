@@ -143,6 +143,26 @@ The Django app expects the vulnerability scanners public SSH-key under `project/
 
 ## Development
 
+### Regression tests and coverage
+
+Run the following command from the repository root with the development
+environment configured. Use a distinct Compose project name when comparing
+two checkouts. Build the web image from the checkout you want to test so it
+uses the Django version pinned in that checkout.
+
+```bash
+export COMPOSE_PROJECT_NAME=deterrers-django52-tests
+docker compose -f project/docker-compose.dev.yml build dev-web
+project/scripts/myhost-coverage.sh \
+  test_MyHost.py test_host_views.py test_public_views.py test_report_mail.py test_admin.py
+```
+
+The script runs the selected test modules together and prints the path to one
+HTML coverage report. Runs with multiple files write to
+`coverage-reports/multiple-tests/`. With no arguments the script tests `MyHost`
+and measures `main/core/host.py`. You can also pass paths relative to
+`project/application` or the repository root.
+
 ### Linter:
 
 - flake8
