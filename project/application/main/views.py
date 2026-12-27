@@ -1150,7 +1150,7 @@ def get_fw_config(request, ipv4: str):
         # f_temp.close()
         return f_response
 
-    return Http404()
+    raise Http404()
 
 
 @login_required
